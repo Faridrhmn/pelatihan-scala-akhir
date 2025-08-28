@@ -1,0 +1,379 @@
+@*
+ * This template is called from the `index` template. This template
+ * handles the rendering of the page header and body tags. It takes
+ * two arguments, a `String` for the title of the page and an `Html`
+ * object to insert into the body of the page.
+ *@
+@(title: String)(content: Html)
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uji coba cart crafts</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Added SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@@11"></script>
+</head>
+<body>
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">
+                        <i class="bi bi-box-seam me-2"></i>
+                        Data Keranjang
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <!-- Button Add Data -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Daftar Barang</h5>
+                        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addItemModal">
+                            <i class="bi bi-plus-circle me-1"></i>
+                            Tambah Barang
+                        </button>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Nama Barang</th>
+                                <th scope="col">Jumlah</th>
+                                <th scope="col">Harga Satuan</th>
+                                <th scope="col">Total Harga</th>
+                                <th scope="col">Aksi</th>
+                            </tr>
+                            </thead>
+                            <tbody id="itemTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Total Summary -->
+                    <div class="row mt-3">
+                        <div class="col-md-6 offset-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title">Total Keseluruhan:</h6>
+                                    <h4 class="text-primary" id="grandTotal">Rp 0</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Add Item -->
+<div class="modal fade" id="addItemModal" tabindex="-1" aria-labelledby="addItemModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="addItemModalLabel">
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Tambah Barang Baru
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addItemForm">
+                    <div class="mb-3">
+                        <label for="craftsId" class="form-label">ID Crafts</label>
+                        <input type="number" class="form-control" id="craftsId" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="itemQuantity" class="form-label">Jumlah Barang</label>
+                        <input type="number" class="form-control" id="itemQuantity" min="1" required>
+                    </div>
+
+                    <!-- Tombol submit harus di dalam form -->
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x-circle me-1"></i>
+                            Batal
+                        </button>
+                        <button type="submit" class="btn btn-success" id="saveItemBtn">
+                            <i class="bi bi-check-circle me-1"></i>
+                            Simpan Barang
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Added jQuery CDN -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<script>
+    let itemCounter = 4; // Starting from 4 since we have 3 sample items
+
+    // Format currency
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0
+        }).format(amount).replace('IDR', 'Rp');
+    }
+
+    // jQuery Document Ready
+    $(document).ready(function() {
+        // Calculate total price in modal using jQuery
+        $('#itemQuantity, #itemPrice').on('input', function() {
+            calculateTotal();
+        });
+
+        // Initialize grand total on page load
+        updateGrandTotal();
+
+        // Form submit handler
+        $('#addItemForm').on('submit', function(e) {
+            e.preventDefault(); // cegah reload halaman
+            addItem();
+        });
+
+
+        // Load items on page load with AJAX simulation
+        loadItems();
+    });
+
+    // Calculate total price in modal
+    function calculateTotal() {
+        const quantity = parseInt($('#itemQuantity').val()) || 0;
+        const price = parseInt($('#itemPrice').val()) || 0;
+        const total = quantity * price;
+        $('#totalPrice').val(formatCurrency(total));
+    }
+
+    // Add new item with AJAX
+    function addItem() {
+        const itemData = {
+            id_cart_crafts: -1,
+            cart_id: 1, // otomatis cart id = 1
+            crafts_id: parseInt($('#craftsId').val()),
+            qty: parseInt($('#itemQuantity').val()),
+            unit_price: 0,
+            total_price: 0
+        };
+        console.log("masuk sini?")
+
+        if (!itemData.crafts_id || !itemData.qty) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Data Tidak Lengkap!',
+                text: 'Mohon isi ID Crafts dan Jumlah Barang.',
+                confirmButtonColor: '#dc3545'
+            });
+            return;
+        }
+
+        const saveBtn = $('#saveItemBtn');
+        const originalText = saveBtn.html();
+        saveBtn.html('<i class="spinner-border spinner-border-sm me-1"></i> Menyimpan...')
+               .prop('disabled', true);
+
+        $.ajax({
+            url: '/api/order/create',
+            method: 'POST',
+            data: JSON.stringify(itemData),
+            contentType: 'application/json',
+            success: function(response) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: 'Barang berhasil ditambahkan.',
+                    timer: 2000,
+                    showConfirmButton: false,
+                    toast: true,
+                    position: 'top-end'
+                });
+                loadItems(); // reload data dari server
+            },
+            error: function(xhr, status, error) {
+                console.error('Gagal tambah data:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'Gagal menambahkan barang ke server.',
+                    confirmButtonColor: '#dc3545'
+                });
+            },
+            complete: function() {
+                saveBtn.html(originalText).prop('disabled', false);
+                $('#addItemForm')[0].reset();
+                $('#addItemModal').modal('hide');
+            }
+        });
+    }
+
+
+
+    // Add item to table (separated from AJAX for reusability)
+    function addItemToTable(itemData) {
+        const total = itemData.quantity * itemData.price;
+
+        const newRow = `
+            <tr data-id="${itemCounter}">
+                <td>${itemCounter}</td>
+                <td>${itemData.name}</td>
+                <td>${itemData.quantity}</td>
+                <td>${formatCurrency(itemData.price)}</td>
+                <td>${formatCurrency(total)}</td>
+                <td>
+                    <button class="btn btn-danger btn-sm delete-btn" data-id="${itemCounter}">
+                        <i class="bi bi-trash"></i>
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `;
+
+        $('#itemTableBody').append(newRow);
+        itemCounter++;
+        updateGrandTotal();
+    }
+
+    // Delete item with AJAX using event delegation
+    $(document).on('click', '.delete-btn', function() {
+        const $row = $(this).closest('tr');
+        const itemId = $(this).data('id'); // ini pakai id_cart_crafts
+        const itemName = $row.find('td:eq(1)').text();
+
+        Swal.fire({
+            title: 'Hapus Barang?',
+            text: `Apakah Anda yakin ingin menghapus "${itemName}" dari inventory?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const $deleteBtn = $(this);
+                const originalText = $deleteBtn.html();
+
+                $deleteBtn.html('<i class="spinner-border spinner-border-sm"></i>').prop('disabled', true);
+
+                $.ajax({
+                    url: `/api/order/delete/${itemId}`,
+                    method: 'DELETE',
+                    success: function(response) {
+                        $row.fadeOut(300, function() {
+                            $(this).remove();
+                            updateGrandTotal();
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Terhapus!',
+                                text: 'Barang berhasil dihapus.',
+                                timer: 2000,
+                                showConfirmButton: false,
+                                toast: true,
+                                position: 'top-end'
+                            });
+                        });
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Gagal hapus:', error);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: 'Gagal menghapus data dari server.',
+                            confirmButtonColor: '#dc3545'
+                        });
+                    },
+                    complete: function() {
+                        $deleteBtn.html(originalText).prop('disabled', false);
+                    }
+                });
+            }
+        });
+    });
+
+
+    // Update grand total using jQuery
+    function updateGrandTotal() {
+        let grandTotal = 0;
+
+        $('#itemTableBody tr').each(function() {
+            const totalText = $(this).find('td:eq(4)').text();
+            const amount = parseInt(totalText.replace(/[^\d]/g, ''));
+            grandTotal += amount;
+        });
+
+        $('#grandTotal').text(formatCurrency(grandTotal));
+    }
+
+    // Load items on page load with AJAX
+    function loadItems() {
+        $.ajax({
+            url: '/api/cartCrafts/getByCart/1',
+            method: 'GET',
+            dataType: 'json',
+            success: function(response) {
+                if (response.status === "success" && response.data && response.data.cart_crafts) {
+                    $('#itemTableBody').empty(); // clear table
+
+                    let counter = 1;
+                    response.data.cart_crafts.forEach(item => {
+                        const newRow = `
+                            <tr data-id="${item.id_cart_crafts}">
+                                <td>${counter}</td>
+                                <td>${item.crafts.title}</td>
+                                <td>${item.qty}</td>
+                                <td>${formatCurrency(item.crafts.price)}</td>
+                                <td>${formatCurrency(item.total_price)}</td>
+                                <td>
+                                    <button class="btn btn-danger btn-sm delete-btn" data-id="${item.id_cart_crafts}">
+                                        <i class="bi bi-trash"></i>
+                                        Delete
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                        $('#itemTableBody').append(newRow);
+                        counter++;
+                    });
+
+                    updateGrandTotal();
+                } else {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Tidak ada data',
+                        text: 'Data keranjang kosong.',
+                        toast: true,
+                        position: 'top-end',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Gagal mengambil data:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'Gagal memuat data dari server.',
+                    confirmButtonColor: '#dc3545'
+                });
+            }
+        });
+    }
+
+</script>
+</body>
+</html>

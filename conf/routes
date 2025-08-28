@@ -1,0 +1,48 @@
+# Routes
+# This file defines all application routes (Higher priority routes first)
+# https://www.playframework.com/documentation/latest/ScalaRouting
+# ~~~~
+
+# An example controller showing a sample home page
+GET     /                                  controllers.HomeController.index()
+
+# Map static resources from the /public folder to the /assets URL path
+GET     /assets/*file                      controllers.Assets.versioned(path="/public", file: Asset)
+
+POST    /api/users/create                  controllers.UsersCon.addUsers()
+PUT     /api/users/edit                    controllers.UsersCon.editUsers()
+GET     /api/users/get/:id                 controllers.UsersCon.getDetailUsers(id: Long)
+GET     /api/users/list                    controllers.UsersCon.getListUsers()
+DELETE  /api/users/delete/:id              controllers.UsersCon.deleteUsers(id: Long)
+
+POST    /api/craftType/create              controllers.CraftTypeCon.addCraftType()
+PUT     /api/craftType/edit                controllers.CraftTypeCon.editCraftType()
+GET     /api/craftType/get/:id             controllers.CraftTypeCon.getDetailCraftType(id: Long)
+GET     /api/craftType/list                controllers.CraftTypeCon.getListCraftType()
+
+POST    /api/cart/create                   controllers.CartCon.addCart()
+PUT     /api/cart/edit                     controllers.CartCon.editCart()
+GET     /api/cart/get/:id                  controllers.CartCon.getDetailCart(id: Long)
+GET     /api/cart/list                     controllers.CartCon.getListCart()
+
+POST    /api/crafts/create                 controllers.CraftsCon.addCrafts()
+PUT     /api/crafts/edit                   controllers.CraftsCon.editCrafts()
+GET     /api/crafts/get/:id                controllers.CraftsCon.getDetailCrafts(id: Long)
+GET     /api/crafts/list                   controllers.CraftsCon.getListCrafts()
+
+POST    /api/cartCrafts/create             controllers.CartCraftsCon.addCartCrafts()
+PUT     /api/cartCrafts/edit               controllers.CartCraftsCon.editCartCrafts()
+GET     /api/cartCrafts/get/:id            controllers.CartCraftsCon.getDetailCartCrafts(id: Long)
+GET     /api/cartCrafts/getByCart/:id      controllers.CartCraftsCon.getListCartCraftsByIdUser(id: Long)
+GET     /api/cartCrafts/list               controllers.CartCraftsCon.getListCartCrafts()
+DELETE  /api/cartCrafts/delete/:id         controllers.CartCraftsCon.deleteCartCrafts(id: Long)
+
+POST    /api/transactions/create           controllers.TransactionsCon.addTransactions()
+PUT     /api/transactions/edit             controllers.TransactionsCon.editTransactions()
+GET     /api/transactions/get/:id          controllers.TransactionsCon.getDetailTransactions(id: Long)
+GET     /api/transactions/list             controllers.TransactionsCon.getListTransactions()
+
+POST    /api/order/create                  controllers.OrderCon.addCartCraftsTrx()
+PUT     /api/order/update                  controllers.OrderCon.updatedCartCraftsTrx()
+DELETE  /api/order/delete/:id              controllers.OrderCon.deleteCartCraftsTrx(id: Long)
+PUT     /api/order/buy/:id                 controllers.OrderCon.makeOrder(id: Long)
